@@ -75,14 +75,15 @@ elsewhere:
   checked_json's `JsonFieldException`, which it keeps as a `RefusalAtPath`
   at the same path.
 - `RefusalAtPath` is the one case whose words no enum fixes. Its path and
-  phrase are checked_json's, and a sender's key reaches a path only as a
-  position, unless code passes a non-constant key to a reader, `named` or
-  `WantedPhrase`, or copies a sender's map in with `JsonObject.of`,
-  `withFields` or `MutableJsonObject` rather than `decode` or `parse`. The
-  last of these raises no warning at all. That is caught only by `@mustBeConst`, an analyzer
-  warning, so the guarantee holds only in a repo whose CI fails on
-  warnings. intersyntactic's shared `dart-package.yml` runs
-  `dart analyze --fatal-infos`, which does.
+  phrase are checked_json's, and a sender's key reaches a path only by its
+  position, with two exceptions. Code that passes a non-constant key to a
+  reader, `named` or `WantedPhrase` is caught only by `@mustBeConst`, an
+  analyzer warning, so the guarantee needs CI that fails on warnings
+  (intersyntactic's shared `dart-package.yml` runs
+  `dart analyze --fatal-infos`). Code that copies a sender's map in with
+  `JsonObject.of`, `withFields` or `MutableJsonObject`, rather than
+  `decode` or `parse`, names its keys in the path with no warning at all,
+  so wire JSON never goes in that way.
 - is_lint_rules reports building a `FormatException` or
   `JsonFieldException` in `lib/`, and a catch that binds anything but a
   `Refusal`.
