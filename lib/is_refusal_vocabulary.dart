@@ -147,8 +147,9 @@ T replacingForeignRefusal<T>(Refusal replacement, T Function() decode) {
     return decode();
   } on Refusal {
     rethrow;
-    // refusal-ok: only its path and wanted phrase are kept, which
-    // checked_json builds from no text the sender wrote.
+    // Only the path and wanted phrase are kept; checked_json builds neither
+    // from text the sender wrote.
+    // refusal-ok: keeps a checked_json refusal's path and phrase only.
   } on JsonFieldException catch (e) {
     throw RefusalAtPath._(e.path, e.wanted);
   } on FormatException {
