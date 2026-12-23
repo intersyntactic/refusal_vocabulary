@@ -77,7 +77,9 @@ elsewhere:
 - `RefusalAtPath` is the one case whose words no enum fixes. Its path and
   phrase are checked_json's, and a sender's key reaches a path only as a
   position, unless code passes a non-constant key to a reader, `named` or
-  `WantedPhrase`. That is caught only by `@mustBeConst`, an analyzer
+  `WantedPhrase`, or copies a sender's map in with `JsonObject.of`,
+  `withFields` or `MutableJsonObject` rather than `decode` or `parse`. The
+  last of these raises no warning at all. That is caught only by `@mustBeConst`, an analyzer
   warning, so the guarantee holds only in a repo whose CI fails on
   warnings. intersyntactic's shared `dart-package.yml` runs
   `dart analyze --fatal-infos`, which does.

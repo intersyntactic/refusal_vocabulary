@@ -106,9 +106,11 @@ final class RefusalOfPart extends Refusal {
 final class RefusalAtPath extends Refusal {
   const RefusalAtPath._(this.path, this.wanted) : super._();
 
-  /// Where the value is, from where the read began. checked_json builds a
-  /// path only from names in code, positions and names a schema vouched
-  /// for, never from a key the sender wrote.
+  /// Where the value is, from where the read began. For a value read through
+  /// `decode` or `parse`, checked_json names a sender's key only by its
+  /// position. A sender's map copied in with `JsonObject.of`, `withFields`
+  /// or `MutableJsonObject` would have its keys named in the path, so wire
+  /// JSON never goes in that way.
   final FieldPath path;
 
   /// What the value should have been, as a phrase: a [RefusableValue]'s,
