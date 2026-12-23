@@ -49,8 +49,15 @@ throw const Refusal.because(ChoiceSentence.notAChoice);
 }
 ```
 
-`Refusal` extends `FormatException`, so an `on FormatException` catch
-still catches it.
+`Refusal` is sealed, with one case per way it is made (`RefusalOfPart`,
+`RefusalSayingSentence`, `RefusalWrappingCause`), so a reader that words a
+refusal for a person switches on it. It extends `FormatException`, so an
+`on FormatException` catch still catches it.
+
+A decoder of JSON refuses with checked_json's `JsonFieldException`
+instead, which names the whole path a read took
+(`` `quotes[2].author` is not an actor ``) and whose wording checked_json
+keeps free of sent text. This package is for refusals of anything else.
 
 ## What it doesn't cover
 
@@ -59,10 +66,11 @@ elsewhere:
 
 - A `FormatException` another package throws can still repeat what it was
   given. Wrap a foreign decoder in `replacingForeignRefusal`, which
-  replaces any refusal that isn't a `Refusal` with one of your own.
-- is_lint_rules reports building a `FormatException` or
-  `JsonFieldException` in `lib/`, and a catch that binds anything but a
-  `Refusal`.
+  replaces any refusal that isn't a `Refusal` with one of your own,
+  checked_json's `JsonFieldException` included, since a path another
+  package began from a fresh read starts at the wrong place.
+- is_lint_rules reports building a `FormatException` other than a
+  `Refusal` or a `JsonFieldException`, and a catch that binds one.
 - A package's own tests should plant a marker in each field a sender
   writes and check that no refusal repeats it, since only that catches
   what dependencies throw.

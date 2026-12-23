@@ -3,9 +3,12 @@
 /// [RefusableSentence]s it can say.
 ///
 /// Only an enum can implement either, so a refusal's words are fixed when
-/// the package that refuses is compiled, and none of the text being
-/// refused can become part of them. A refusal's message may be passed on to
-/// a post, a log or the logbook.
+/// the package that refuses is compiled, and none of the text being refused
+/// can become part of them. A refusal's message may be passed on to a post,
+/// a log or the logbook.
+///
+/// A decoder of JSON refuses with checked_json's `JsonFieldException`
+/// instead, which names the whole path a read took.
 library;
 
 import 'package:checked_json/checked_json.dart' show JsonObject;
@@ -36,72 +39,99 @@ abstract interface class RefusableSentence implements Enum {
 
 /// A refusal of input, whose [message] holds none of that input's text.
 ///
-/// Its words are a [RefusablePart] or a [RefusableSentence], and it can
-/// wrap another [Refusal] in a sentence of context. It extends
-/// [FormatException] so a catch of `on FormatException` catches it, and it
-/// is `final` so no subtype can carry other words.
-final class Refusal extends FormatException {
+/// It is one of three cases: a [RefusalOfPart], a [RefusalSayingSentence],
+/// or a [RefusalWrappingCause] that puts another refusal in a sentence of
+/// context. It extends [FormatException] so a catch of `on FormatException`
+/// catches it, and it is `sealed` so no type outside this library can carry
+/// other words.
+sealed class Refusal extends FormatException {
+  const Refusal._();
+
   /// A refusal of [part]: `` `field` is not wanted ``.
-  const Refusal.of(RefusablePart this.part) : sentence = null, cause = null;
+  const factory Refusal.of(RefusablePart part) = RefusalOfPart._;
 
   /// A refusal tied to no one field, saying [sentence].
-  const Refusal.because(RefusableSentence this.sentence)
-    : part = null,
-      cause = null;
+  const factory Refusal.because(RefusableSentence sentence) =
+      RefusalSayingSentence._;
 
-  /// [cause], with [sentence] as its context: `sentence: cause`.
-  const Refusal.within(Refusal this.cause, RefusableSentence this.sentence)
-    : part = null;
-
-  /// The part refused, when this refuses one directly.
-  final RefusablePart? part;
-
-  /// What this says when it refuses no part directly: the whole reason, or
-  /// the context of [cause].
-  final RefusableSentence? sentence;
-
-  /// The refusal this one wraps, when it wraps one.
-  final Refusal? cause;
+  /// [cause], with [context] before it: `context: cause`.
+  const factory Refusal.within(Refusal cause, RefusableSentence context) =
+      RefusalWrappingCause._;
 
   @override
-  String get message => switch ((part, sentence, cause)) {
-    (final RefusablePart part, _, _) => '`${part.field}` is not ${part.wanted}',
-    (null, final RefusableSentence context, final Refusal cause) =>
+  String get message => switch (this) {
+    RefusalOfPart(:final part) => '`${part.field}` is not ${part.wanted}',
+    RefusalSayingSentence(:final sentence) => sentence.sentence,
+    RefusalWrappingCause(:final cause, :final context) =>
       '${context.sentence}: ${cause.message}',
-    (null, final RefusableSentence sentence, null) => sentence.sentence,
-    // Each constructor sets a part or a sentence, so this is never reached.
-    (null, null, _) => throw StateError('a refusal with no words'),
   };
 
   @override
   String toString() => 'Refusal: $message';
 }
 
-/// What [decode] returns, where [decode] is another package's decoder for
-/// [part]. Its refusal may repeat what it was given unless it is a
-/// [Refusal], so any other [FormatException] is replaced with a refusal of
-/// [part]; a [Refusal] passes through.
-T replacingForeignRefusal<T>(RefusablePart part, T Function() decode) {
+/// A refusal of one [part] of input. Made by [Refusal.of].
+final class RefusalOfPart extends Refusal {
+  const RefusalOfPart._(this.part) : super._();
+
+  /// The part refused.
+  final RefusablePart part;
+}
+
+/// A refusal tied to no one field, saying [sentence]. Made by
+/// [Refusal.because].
+final class RefusalSayingSentence extends Refusal {
+  const RefusalSayingSentence._(this.sentence) : super._();
+
+  /// The whole reason.
+  final RefusableSentence sentence;
+}
+
+/// Another refusal, [cause], put in a sentence of [context]. Made by
+/// [Refusal.within].
+final class RefusalWrappingCause extends Refusal {
+  const RefusalWrappingCause._(this.cause, this.context) : super._();
+
+  /// The refusal wrapped.
+  final Refusal cause;
+
+  /// What is said before [cause].
+  final RefusableSentence context;
+}
+
+/// What [decode] returns, where [decode] is a decoder from another package.
+/// A [Refusal] passes through. Any other [FormatException], checked_json's
+/// `JsonFieldException` included, is replaced with [replacement]: what
+/// another package throws is only as safe as that package's own checks,
+/// and a path it began from a fresh read (`without`, `withFields`) starts
+/// at that read, not where [decode] was reading.
+T replacingForeignRefusal<T>(Refusal replacement, T Function() decode) {
   try {
     return decode();
   } on Refusal {
     rethrow;
   } on FormatException {
-    throw Refusal.of(part);
+    throw replacement;
   }
 }
 
 /// [json]'s field for [part], read by [parse] when it is a string; a refusal
 /// of [part] when it is absent, isn't a string, or [parse] returns null or
-/// throws a [FormatException] that isn't a [Refusal]. [part]'s field is looked up as a key of [json] itself, so it must be one
-/// of [json]'s own keys, never a dotted label such as `settings.effort`.
+/// throws a [FormatException] that isn't a [Refusal]. [part]'s field is
+/// looked up as a key of [json] itself, so it must be one of [json]'s own
+/// keys, never a dotted label such as `settings.effort`.
 T parsedOrRefused<T extends Object>(
   JsonObject json,
   RefusablePart part,
   T? Function(String) parse,
-) =>
-    switch (json.raw(part.field)) {
-      final String text => replacingForeignRefusal(part, () => parse(text)),
-      _ => null,
-    } ??
-    (throw Refusal.of(part));
+) {
+  final refusal = Refusal.of(part);
+  return switch (json.raw(part.field)) {
+        final String text => replacingForeignRefusal(
+          refusal,
+          () => parse(text),
+        ),
+        _ => null,
+      } ??
+      (throw refusal);
+}

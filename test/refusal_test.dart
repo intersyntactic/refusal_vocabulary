@@ -73,14 +73,23 @@ void main() {
     });
   });
 
-  test('a wrapping refusal keeps what it wraps, to switch on', () {
-    const refusal = Refusal.within(
-      Refusal.of(_Part.effort),
-      _Sentence.notAChoice,
+  test('each case keeps its words, to switch on', () {
+    String said(Refusal refusal) => switch (refusal) {
+      RefusalOfPart(:final part) => 'part ${part.name}',
+      RefusalSayingSentence(:final sentence) => 'sentence ${sentence.name}',
+      RefusalWrappingCause(:final cause, :final context) =>
+        '${context.name} around ${said(cause)}',
+    };
+    expect(
+      [
+        said(const Refusal.of(_Part.hash)),
+        said(const Refusal.because(_Sentence.noHeader)),
+        said(
+          const Refusal.within(Refusal.of(_Part.effort), _Sentence.notAChoice),
+        ),
+      ],
+      ['part hash', 'sentence noHeader', 'notAChoice around part effort'],
     );
-    expect(refusal.part, isNull);
-    expect(refusal.sentence, _Sentence.notAChoice);
-    expect(refusal.cause?.part, _Part.effort);
   });
 
   test('a refusal is a FormatException with no source or offset', () {
@@ -97,15 +106,32 @@ void main() {
 
   group('replacingForeignRefusal', () {
     test('returns what the decoder returns', () {
-      expect(replacingForeignRefusal(_Part.hash, () => 7), 7);
+      expect(replacingForeignRefusal(const Refusal.of(_Part.hash), () => 7), 7);
     });
 
     test('replaces a foreign refusal, dropping its text', () {
       expect(
         _refusal(
           () => replacingForeignRefusal<int>(
-            _Part.hash,
+            const Refusal.of(_Part.hash),
             () => throw const FormatException(_sent, _sent, 0),
+          ),
+        ),
+        '`hash` is not an entry hash',
+      );
+    });
+
+    test('replaces a checked_json refusal too', () {
+      final json = JsonObject.of({
+        'quotes': [
+          {'text': 1},
+        ],
+      });
+      expect(
+        _refusal(
+          () => replacingForeignRefusal(
+            const Refusal.of(_Part.hash),
+            () => json.value('quotes').asList()[0].asObject().string('text'),
           ),
         ),
         '`hash` is not an entry hash',
@@ -116,7 +142,7 @@ void main() {
       expect(
         _refusal(
           () => replacingForeignRefusal<int>(
-            _Part.hash,
+            const Refusal.of(_Part.hash),
             () => throw const Refusal.because(_Sentence.noHeader),
           ),
         ),
