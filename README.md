@@ -49,20 +49,15 @@ throw const Refusal.because(ChoiceSentence.notAChoice);
 }
 ```
 
-A decoder that reads a value wherever its caller found it names the whole
-path the read took, from a `RefusableValue` (an enum holding only
-`wanted`) and checked_json's `FieldPath`:
-
-```dart
-Origin decodeOrigin(JsonValue json) =>
-    valueParsedOrRefused(json, WebAddressValue.origin, Origin.parse);
-// `sites[2]` is not an origin
-```
-
 `Refusal` is sealed, with one case per way it is made (`RefusalOfPart`,
-`RefusalAtPath`, `RefusalSayingSentence`, `RefusalWrappingCause`), so a
-reader that words a refusal for a person switches on it. It extends
-`FormatException`, so an `on FormatException` catch still catches it.
+`RefusalSayingSentence`, `RefusalWrappingCause`), so a reader that words a
+refusal for a person switches on it. It extends `FormatException`, so an
+`on FormatException` catch still catches it.
+
+A decoder of JSON refuses with checked_json's `JsonFieldException`
+instead, which names the whole path a read took
+(`` `quotes[2].author` is not an actor ``) and whose wording checked_json
+keeps free of sent text. This package is for refusals of anything else.
 
 ## What it doesn't cover
 
@@ -72,22 +67,10 @@ elsewhere:
 - A `FormatException` another package throws can still repeat what it was
   given. Wrap a foreign decoder in `replacingForeignRefusal`, which
   replaces any refusal that isn't a `Refusal` with one of your own,
-  checked_json's `JsonFieldException` included. Around your own checked_json
-  reads of a value you hold, `keepingCheckedJsonPaths` keeps a
-  `JsonFieldException`'s path as a `RefusalAtPath` instead.
-- `RefusalAtPath` is the one case whose words no enum fixes. Its path and
-  phrase are checked_json's, and a sender's key reaches a path only by its
-  position, with two exceptions. Code that passes a non-constant key to a
-  reader, `named` or `WantedPhrase` is caught only by `@mustBeConst`, an
-  analyzer warning, so the guarantee needs CI that fails on warnings
-  (intersyntactic's shared `dart-package.yml` runs
-  `dart analyze --fatal-infos`). Code that copies a sender's map in with
-  `JsonObject.of`, `withFields` or `MutableJsonObject`, rather than
-  `decode` or `parse`, names its keys in the path with no warning at all,
-  so wire JSON never goes in that way.
-- is_lint_rules reports building a `FormatException` or
-  `JsonFieldException` in `lib/`, and a catch that binds anything but a
-  `Refusal`.
+  checked_json's `JsonFieldException` included, since a path another
+  package began from a fresh read starts at the wrong place.
+- is_lint_rules reports building a `FormatException` other than a
+  `Refusal` or a `JsonFieldException`, and a catch that binds one.
 - A package's own tests should plant a marker in each field a sender
   writes and check that no refusal repeats it, since only that catches
   what dependencies throw.

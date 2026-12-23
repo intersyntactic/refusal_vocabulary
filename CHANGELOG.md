@@ -3,23 +3,16 @@ published from.
 
 ## 0.2.0
 
-- `Refusal` is a sealed class of four cases, so a reader switches on them
+- `Refusal` is a sealed class of three cases, so a reader switches on them
   rather than checking fields for null: `RefusalOfPart` (`part`),
-  `RefusalAtPath` (`path`, `wanted`), `RefusalSayingSentence` (`sentence`)
-  and `RefusalWrappingCause` (`cause`, `context`). `Refusal.of`,
-  `.because` and `.within` still make them.
-- `Refusal.at(path, value)` refuses the value at a checked_json
-  `FieldPath`: `` `quotes[2].author` is not an actor ``. Its words are a
-  `RefusableValue`, a new enum-only interface holding `wanted`, which
-  `RefusablePart` now extends.
+  `RefusalSayingSentence` (`sentence`) and `RefusalWrappingCause`
+  (`cause`, `context`). `Refusal.of`, `.because` and `.within` still make
+  them.
 - `replacingForeignRefusal` takes the `Refusal` to throw instead of a
-  part. It still replaces a `JsonFieldException`, since another package's
-  path may start from a fresh read or rest on that package's checks.
-- `keepingCheckedJsonPaths(replacement, read)`, around a package's own
-  checked_json reads, turns a `JsonFieldException` into a `RefusalAtPath`
-  at the same path.
-- `valueParsedOrRefused(value, wanted, parse)`, for a decoder that reads a
-  value wherever its caller found it, refuses at that value's path.
+  part, so the replacement can be any case.
+- `parsedOrRefused` also replaces a `FormatException` its `parse` throws.
+- A decoder of JSON refuses with checked_json's `JsonFieldException`, which
+  names the whole path a read took, rather than with `Refusal`.
 
 ## 0.1.0
 
