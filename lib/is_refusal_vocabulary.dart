@@ -2,10 +2,13 @@
 /// of: the [RefusableValue]s and [RefusablePart]s of input it can name and
 /// the [RefusableSentence]s it can say.
 ///
-/// Only an enum can implement any of these, so a refusal's words are fixed
-/// when the package that refuses is compiled, and none of the text being
-/// refused can become part of them. A refusal's message may be passed on to
-/// a post, a log or the logbook.
+/// Only an enum can implement any of these, so those words are fixed when
+/// the package that refuses is compiled, and none of the text being refused
+/// can become part of them. A [RefusalAtPath] is the exception: its path,
+/// and its phrase when [keepingCheckedJsonPaths] copied it from a
+/// `JsonFieldException`, are checked_json's, and hold no sender text only
+/// as far as checked_json's own guards hold (see [RefusalAtPath.path]).
+/// A refusal's message may be passed on to a post, a log or the logbook.
 library;
 
 import 'package:checked_json/checked_json.dart'
@@ -56,7 +59,8 @@ abstract interface class RefusableSentence implements Enum {
 ///
 /// It is one of four cases: a [RefusalOfPart], a [RefusalAtPath], a
 /// [RefusalSayingSentence], or a [RefusalWrappingCause] that puts another
-/// refusal in a sentence of context. It extends [FormatException] so a
+/// refusal in a sentence of context. Every case's words are enum constants
+/// but a [RefusalAtPath]'s, which rest on checked_json. It extends [FormatException] so a
 /// catch of `on FormatException` catches it, and it is `sealed` so no type
 /// outside this library can carry other words.
 sealed class Refusal extends FormatException {
