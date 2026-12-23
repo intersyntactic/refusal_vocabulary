@@ -13,8 +13,11 @@ published from.
   `RefusableValue`, a new enum-only interface holding `wanted`, which
   `RefusablePart` now extends.
 - `replacingForeignRefusal` takes the `Refusal` to throw instead of a
-  part, and turns checked_json's `JsonFieldException` into a
-  `RefusalAtPath` at the same path rather than replacing it.
+  part. It still replaces a `JsonFieldException`, since another package's
+  path may start from a fresh read or rest on that package's checks.
+- `keepingCheckedJsonPaths(replacement, read)`, around a package's own
+  checked_json reads, turns a `JsonFieldException` into a `RefusalAtPath`
+  at the same path.
 - `valueParsedOrRefused(value, wanted, parse)`, for a decoder that reads a
   value wherever its caller found it, refuses at that value's path.
 

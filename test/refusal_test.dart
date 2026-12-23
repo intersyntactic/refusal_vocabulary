@@ -157,7 +157,7 @@ void main() {
       );
     });
 
-    test('keeps the path of a checked_json refusal', () {
+    test('replaces a checked_json refusal too', () {
       final json = JsonObject.of({
         'quotes': [
           {'text': 1},
@@ -170,7 +170,7 @@ void main() {
             () => json.value('quotes').asList()[0].asObject().string('text'),
           ),
         ),
-        '`quotes[0].text` is not a string',
+        '`hash` is not an entry hash',
       );
     });
 
@@ -259,6 +259,49 @@ void main() {
           '`sites[3]` is not an origin',
           '`sites[4]` is not an origin',
         ],
+      );
+    });
+  });
+
+  group('keepingCheckedJsonPaths', () {
+    test('keeps the path of a checked_json refusal', () {
+      final json = JsonObject.of({
+        'quotes': [
+          {'text': 1},
+        ],
+      });
+      expect(
+        _refusal(
+          () => keepingCheckedJsonPaths(
+            const Refusal.of(_Part.hash),
+            () => json.value('quotes').asList()[0].asObject().string('text'),
+          ),
+        ),
+        '`quotes[0].text` is not a string',
+      );
+    });
+
+    test('replaces any other foreign refusal, dropping its text', () {
+      expect(
+        _refusal(
+          () => keepingCheckedJsonPaths<int>(
+            const Refusal.of(_Part.hash),
+            () => throw const FormatException(_sent),
+          ),
+        ),
+        '`hash` is not an entry hash',
+      );
+    });
+
+    test('passes a Refusal through unchanged', () {
+      expect(
+        _refusal(
+          () => keepingCheckedJsonPaths<int>(
+            const Refusal.of(_Part.hash),
+            () => throw const Refusal.because(_Sentence.noHeader),
+          ),
+        ),
+        r'no `<kind>\n<previous>\n` header',
       );
     });
   });

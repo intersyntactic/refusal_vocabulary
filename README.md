@@ -71,9 +71,10 @@ elsewhere:
 
 - A `FormatException` another package throws can still repeat what it was
   given. Wrap a foreign decoder in `replacingForeignRefusal`, which
-  replaces any refusal that isn't a `Refusal` with one of your own, except
-  checked_json's `JsonFieldException`, which it keeps as a `RefusalAtPath`
-  at the same path.
+  replaces any refusal that isn't a `Refusal` with one of your own,
+  checked_json's `JsonFieldException` included. Around your own checked_json
+  reads of a value you hold, `keepingCheckedJsonPaths` keeps a
+  `JsonFieldException`'s path as a `RefusalAtPath` instead.
 - `RefusalAtPath` is the one case whose words no enum fixes. Its path and
   phrase are checked_json's, and a sender's key reaches a path only by its
   position, with two exceptions. Code that passes a non-constant key to a

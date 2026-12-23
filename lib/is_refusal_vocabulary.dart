@@ -102,7 +102,7 @@ final class RefusalOfPart extends Refusal {
 }
 
 /// A refusal of the value at [path]. Made by [Refusal.at], and by
-/// [replacingForeignRefusal] from checked_json's [JsonFieldException].
+/// [keepingCheckedJsonPaths] from checked_json's [JsonFieldException].
 final class RefusalAtPath extends Refusal {
   const RefusalAtPath._(this.path, this.wanted) : super._();
 
@@ -139,18 +139,37 @@ final class RefusalWrappingCause extends Refusal {
   final RefusableSentence context;
 }
 
-/// What [decode] returns, where [decode] is a decoder from another package
-/// or checked_json's reads. A [Refusal] passes through; checked_json's
-/// [JsonFieldException] becomes a [RefusalAtPath] at the same path; any
-/// other [FormatException] may repeat what it was given, so it is replaced
-/// with [replacement].
+/// What [decode] returns, where [decode] is a decoder from another package.
+/// A [Refusal] passes through. Any other [FormatException], checked_json's
+/// [JsonFieldException] included, is replaced with [replacement]: what
+/// another package throws is only as safe as that package's own checks,
+/// and a path it began from a fresh read (`without`, `withFields`, a JSON
+/// string decoded inside a value) starts at that read, not where [decode]
+/// was reading.
 T replacingForeignRefusal<T>(Refusal replacement, T Function() decode) {
   try {
     return decode();
   } on Refusal {
     rethrow;
-    // Only the path and wanted phrase are kept; checked_json builds neither
-    // from text the sender wrote.
+  } on FormatException {
+    throw replacement;
+  }
+}
+
+/// What [read] returns, where [read] is this package's own checked_json
+/// reads of a value it holds. A [Refusal] passes through; a
+/// [JsonFieldException] becomes a [RefusalAtPath] at the same path; any
+/// other [FormatException] is replaced with [replacement].
+///
+/// Only around reads whose paths continue the value's own: never around
+/// another package's decoder, nor a read that starts afresh (`without`,
+/// `withFields`, `JsonObject.of`, a JSON string decoded inside a value).
+/// Those go in [replacingForeignRefusal].
+T keepingCheckedJsonPaths<T>(Refusal replacement, T Function() read) {
+  try {
+    return read();
+  } on Refusal {
+    rethrow;
     // refusal-ok: keeps a checked_json refusal's path and phrase only.
   } on JsonFieldException catch (e) {
     throw RefusalAtPath._(e.path, e.wanted);
@@ -161,8 +180,8 @@ T replacingForeignRefusal<T>(Refusal replacement, T Function() decode) {
 
 /// [json]'s field for [part], read by [parse] when it is a string; a refusal
 /// of [part] when it is absent, isn't a string, or [parse] returns null or
-/// throws a [FormatException] that isn't a [Refusal]. [part]'s field is looked up as a key of [json]
-/// itself, so it must be one of [json]'s own keys, never a dotted label
+/// throws a [FormatException] that isn't a [Refusal]. [part]'s field is
+/// looked up as a key of [json] itself, so it must be one of [json]'s own keys, never a dotted label
 /// such as `settings.effort`.
 T parsedOrRefused<T extends Object>(
   JsonObject json,
