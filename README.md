@@ -74,9 +74,13 @@ elsewhere:
   replaces any refusal that isn't a `Refusal` with one of your own, except
   checked_json's `JsonFieldException`, which it keeps as a `RefusalAtPath`
   at the same path.
-- A `RefusalAtPath`'s path and phrase are checked_json's, whose names in
-  code and `WantedPhrase`s are guarded by `@mustBeConst`, an analyzer
-  warning. Keep warnings fatal.
+- `RefusalAtPath` is the one case whose words no enum fixes. Its path and
+  phrase are checked_json's, and a sender's key reaches a path only as a
+  position, unless code passes a non-constant key to a reader, `named` or
+  `WantedPhrase`. That is caught only by `@mustBeConst`, an analyzer
+  warning, so the guarantee holds only in a repo whose CI fails on
+  warnings. intersyntactic's shared `dart-package.yml` runs
+  `dart analyze --fatal-infos`, which does.
 - is_lint_rules reports building a `FormatException` or
   `JsonFieldException` in `lib/`, and a catch that binds anything but a
   `Refusal`.
