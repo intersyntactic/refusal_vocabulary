@@ -305,4 +305,28 @@ void main() {
       );
     });
   });
+
+  test('a path refusal from checked_json repeats nothing sent', () {
+    final sent = JsonObject.decode(
+      '{"$_sent": {"$_sent": ["$_sent", {"$_sent": 1}]}}',
+    );
+    JsonValue only(JsonValue v) =>
+        v.asObject().decodedFields((value) => value).single.value;
+    final inner = only(only(sent)).asList();
+    final reads = <void Function()>[
+      () => sent.value('absent').asString(),
+      () => only(sent).asString(),
+      () => inner[0].asInteger(),
+      () => only(inner[1]).asString(),
+      () => sent.strictly((r) => 0),
+    ];
+    final refusals = [
+      for (final read in reads)
+        _refusal(
+          () => keepingCheckedJsonPaths(const Refusal.of(_Part.hash), read),
+        ),
+    ];
+    expect(refusals, everyElement(isNotNull));
+    expect(refusals.where((r) => r!.contains(_sent)), isEmpty);
+  });
 }
