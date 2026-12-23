@@ -49,8 +49,20 @@ throw const Refusal.because(ChoiceSentence.notAChoice);
 }
 ```
 
-`Refusal` extends `FormatException`, so an `on FormatException` catch
-still catches it.
+A decoder that reads a value wherever its caller found it names the whole
+path the read took, from a `RefusableValue` (an enum holding only
+`wanted`) and checked_json's `FieldPath`:
+
+```dart
+Origin decodeOrigin(JsonValue json) =>
+    valueParsedOrRefused(json, WebAddressValue.origin, Origin.parse);
+// `sites[2]` is not an origin
+```
+
+`Refusal` is sealed, with one case per way it is made (`RefusalOfPart`,
+`RefusalAtPath`, `RefusalSayingSentence`, `RefusalWrappingCause`), so a
+reader that words a refusal for a person switches on it. It extends
+`FormatException`, so an `on FormatException` catch still catches it.
 
 ## What it doesn't cover
 
@@ -59,7 +71,12 @@ elsewhere:
 
 - A `FormatException` another package throws can still repeat what it was
   given. Wrap a foreign decoder in `replacingForeignRefusal`, which
-  replaces any refusal that isn't a `Refusal` with one of your own.
+  replaces any refusal that isn't a `Refusal` with one of your own, except
+  checked_json's `JsonFieldException`, which it keeps as a `RefusalAtPath`
+  at the same path.
+- A `RefusalAtPath`'s path and phrase are checked_json's, whose names in
+  code and `WantedPhrase`s are guarded by `@mustBeConst`, an analyzer
+  warning. Keep warnings fatal.
 - is_lint_rules reports building a `FormatException` or
   `JsonFieldException` in `lib/`, and a catch that binds anything but a
   `Refusal`.

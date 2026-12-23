@@ -3,7 +3,7 @@ description: >-
   The one refusal every intersyntactic decoder throws: a FormatException
   whose words are fixed when the code that refuses is compiled, so it holds
   none of the text it refused.
-version: 0.1.0
+version: 0.2.0
 repository: https://github.com/intersyntactic/refusal_vocabulary
 
 environment:
